@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Japanese Cards">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Japanese Flashcards</title>
+<style>
+:root{--bg:#383838;--panel:#1b1b1b;--line:#55565a;--muted:#77787d;--green:#8bc83f;--white:#f5f5f5}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{margin:0;min-height:100vh;min-height:100svh;min-height:100dvh;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center;align-items:center;padding:18px}
+.app{width:min(100%,430px);height:min(860px,calc(100dvh - 36px));min-height:min(620px,calc(100dvh - 24px));background:var(--panel);border:1px solid #111;position:relative;padding:16px 18px 24px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;color:#88898d;font-size:12px;letter-spacing:2px;font-weight:700;margin-bottom:14px}
+.brand{color:#aaa;font-size:11px;letter-spacing:2px}
+.progress{height:3px;background:#303030;margin-bottom:16px;border-radius:5px;overflow:hidden}.progress span{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.card-wrap{width:100%;max-width:340px;perspective:1000px}
+.card{width:100%;min-height:154px;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1);cursor:pointer;outline:none}
+.card.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;min-height:154px;border:1.5px solid var(--line);border-radius:11px;background:#1b1b1b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:center}
+.back{transform:rotateY(180deg)}
+.main-jp{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(42px,12vw,58px);line-height:1.25;letter-spacing:2px}
+.kana{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;font-size:29px;line-height:1.35}
+.meaning{color:#85868b;font-size:19px;margin-top:6px}
+.readings{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-top:15px;font-size:13px;color:#a5a5a8}
+.readings strong{display:block;color:#85868b;font-size:10px;letter-spacing:1.5px;margin-bottom:4px}
+.edit{position:absolute;right:8px;top:8px;width:29px;height:29px;border:1px solid #527f2c;border-radius:5px;background:#1b1b1b;color:var(--green);display:grid;place-items:center;z-index:3;opacity:0;transition:opacity .15s;cursor:pointer}
+.edit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card-wrap:hover .edit,.card-wrap:focus-within .edit{opacity:1}
+.mobile-card-action{display:none;cursor:pointer;touch-action:manipulation}
+@media(hover:none), (pointer:coarse){
+  .edit{display:none}
+  .mobile-card-action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:38px;margin-top:12px;border:1px solid #527f2c;border-radius:7px;background:#20251b;color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.2px}
+  .mobile-card-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}
+.counter{width:100%;max-width:340px;margin:14px auto 0;color:#55565a;font-size:15px;letter-spacing:1px}
+.controls{width:100%;max-width:340px;margin: auto auto 54px;display:grid;grid-template-columns:54px 1fr 54px;grid-template-rows:42px 42px;gap:10px 12px;align-items:center}
+button{font:inherit;border:0;cursor:pointer}
+.nav{height:42px;border-radius:7px;background:#303030;color:#85868a;font-size:9px;font-weight:700;letter-spacing:.5px}
+.nav:disabled{opacity:.45;cursor:default}
+.flip-btn{height:42px;border-radius:6px;background:#858585;color:#171717;font-size:14px;font-weight:800;letter-spacing:1.5px}
+.shuffle{grid-column:2;grid-row:2;height:42px;border-radius:6px;background:#303030;color:#85868a;font-weight:800;letter-spacing:1.5px}
+.next{background:var(--green);color:#18200f}
+.prev{grid-column:1;grid-row:1 / span 2;align-self:center}
+.flip-btn{grid-column:2;grid-row:1}.next{grid-column:3;grid-row:1 / span 2;align-self:center}
+.hint{text-align:center;color:#5e5f63;font-size:10px;letter-spacing:1px;margin-top:-40px;margin-bottom:14px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.modal.open{display:flex}.dialog{width:min(100%,390px);max-height:90svh;overflow:auto;background:#222;border:1px solid #555;border-radius:12px;padding:20px}
+.dialog h2{margin:0 0 16px;font-size:16px;letter-spacing:1px}
+label{display:block;color:#aaa;font-size:11px;letter-spacing:1px;margin:12px 0 5px}
+input,textarea{width:100%;min-height:44px;background:#151515;border:1px solid #494949;border-radius:6px;color:#fff;padding:11px;font:16px inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--green)}
+.form-actions{display:flex;gap:9px;margin-top:18px}.form-actions button{flex:1;padding:12px;border-radius:6px;font-weight:700}.save{background:var(--green);color:#17200e}.cancel{background:#444;color:#ddd}.delete{background:#542e2e;color:#ffdede;margin-top:9px;width:100%;padding:10px;border-radius:6px}
+@media(max-height:700px){.app{min-height:0}.controls{margin-bottom:24px}.hint{margin-top:-12px}.face{min-height:135px}.card{min-height:135px}}
+</style>
+</head>
+<body>
+<main class="app" aria-label="Japanese flashcards">
+  <div class="top"><span>JAPANESE FLASHCARDS</span></div>
+  <div class="progress"><span id="progressBar"></span></div>
+  <section class="stage">
+    <div class="card-wrap">
+      <div class="card" id="card" tabindex="0" role="button" aria-label="Flip flashcard">
+        <div class="face front">
+          <div class="main-jp" id="frontWord">漢字</div>
+          <button class="edit" id="editFront" aria-label="Edit card">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
+        <div class="face back">
+          <div class="kana" id="backReading">かんじ</div>
+          <div class="meaning" id="backMeaning">Chinese character</div>
+          <div class="readings" id="backReadings"></div>
+          <button class="edit" id="editBack" aria-label="Edit card">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="mobile-card-action" id="mobileEditBtn" type="button" aria-label="Add or edit vocabulary card">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span id="mobileEditLabel">EDIT CARD</span>
+      </button>
+    </div>
+  </section>
+  <div class="counter" id="counter">1 / 1</div>
+  <div class="controls">
+    <button class="nav prev" id="prevBtn">BACK</button>
+    <button class="flip-btn" id="flipBtn">FLIP BACK</button>
+    <button class="nav next" id="nextBtn">NEXT</button>
+    <button class="shuffle" id="shuffleBtn">SHUFFLE</button>
+  </div>
+  <div class="hint">TAP THE CARD TO FLIP</div>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <form class="dialog" id="vocabForm">
+    <h2 id="formTitle">ADD VOCABULARY</h2>
+    <label for="wordInput">JAPANESE / KANJI *</label><input id="wordInput" required maxlength="30" placeholder="例：漢字">
+    <label for="kanaInput">HIRAGANA / KATAKANA</label><input id="kanaInput" maxlength="40" placeholder="例：かんじ">
+    <label for="meaningInput">ENGLISH MEANING *</label><input id="meaningInput" required maxlength="100" placeholder="Chinese character">
+    <label for="onyomiInput">ONYOMI (音読み)</label><input id="onyomiInput" maxlength="60" placeholder="例：カン">
+    <label for="kunyomiInput">KUNYOMI (訓読み)</label><input id="kunyomiInput" maxlength="60" placeholder="例：—">
+    <div class="form-actions"><button type="button" class="cancel" id="cancelBtn">CANCEL</button><button type="button" class="cancel" id="newCardBtn">NEW CARD</button><button class="save" type="submit">SAVE CARD</button></div>
+    <button type="button" class="delete" id="deleteBtn" hidden>DELETE CARD</button>
+  </form>
+</div>
+<script>
+const starterCards = [
+  {word:"漢字",kana:"かんじ",meaning:"Chinese character",onyomi:"カン・ジ",kunyomi:"—"},
+  {word:"学校",kana:"がっこう",meaning:"School",onyomi:"ガッコウ",kunyomi:"—"},
+  {word:"水",kana:"みず",meaning:"Water",onyomi:"スイ",kunyomi:"みず"}
+];
+let cards = starterCards.slice();
+let index = 0;
+let order = cards.map((_,i)=>i);
+let editingIndex = null;
+const $ = id => document.getElementById(id);
+let storageMode = 'IndexedDB';
+function openDatabase(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return}const request=indexedDB.open('JapaneseFlashcardsDB',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('data'))request.result.createObjectStore('data')};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
+async function loadCards(){
+  try{const db=await openDatabase();const value=await new Promise((resolve,reject)=>{const req=db.transaction('data','readonly').objectStore('data').get('cards');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(Array.isArray(value))return value;
+    try{const legacy=localStorage.getItem('jpFlashcardsV1');if(legacy){const parsed=JSON.parse(legacy);if(Array.isArray(parsed)){await saveToIndexedDB(parsed);return parsed}}}catch{}return starterCards.slice()
+  }catch(error){storageMode='Local browser storage';try{const saved=localStorage.getItem('jpFlashcardsV1');return saved?JSON.parse(saved):starterCards.slice()}catch{return starterCards.slice()}}
+}
+async function saveToIndexedDB(value){const db=await openDatabase();await new Promise((resolve,reject)=>{const tx=db.transaction('data','readwrite');tx.objectStore('data').put(value,'cards');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close()}
+async function persist(){try{await saveToIndexedDB(cards);storageMode='IndexedDB';return true}catch(error){console.error('IndexedDB save failed:',error);try{localStorage.setItem('jpFlashcardsV1',JSON.stringify(cards));storageMode='Local browser storage';return true}catch(fallbackError){console.error('Local save failed:',fallbackError);return false}}}
+function current(){return cards[order[index]]}
+function render(){
+  $('mobileEditLabel').textContent=cards.length?'EDIT CARD':'ADD CARD';
+  if(!cards.length){$('frontWord').textContent='カードなし';$('backReading').textContent='';$('backMeaning').textContent='Add your first vocabulary card';$('backReadings').innerHTML='';$('counter').textContent='0 / 0';$('progressBar').style.width='0%';$('prevBtn').disabled=true;$('nextBtn').disabled=true;return}
+  const c=current();$('frontWord').textContent=c.word;$('backReading').textContent=c.kana||c.word;$('backMeaning').textContent=c.meaning;
+  const rows=[];if(c.onyomi)rows.push(`<div><strong>ONYOMI</strong>${escapeHTML(c.onyomi)}</div>`);if(c.kunyomi)rows.push(`<div><strong>KUNYOMI</strong>${escapeHTML(c.kunyomi)}</div>`);$('backReadings').innerHTML=rows.join('');
+  $('counter').textContent=`${index+1} / ${cards.length}`;$('progressBar').style.width=`${((index+1)/cards.length)*100}%`;$('prevBtn').disabled=cards.length<2;$('nextBtn').disabled=cards.length<2;
+  $('card').classList.remove('flipped');$('flipBtn').textContent='FLIP BACK';
+}
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function flip(){if(!cards.length)return;$('card').classList.toggle('flipped');$('flipBtn').textContent=$('card').classList.contains('flipped')?'FLIP FRONT':'FLIP BACK'}
+function move(step){if(!cards.length)return;index=(index+step+cards.length)%cards.length;render()}
+function openForm(edit=false){editingIndex=edit&&cards.length?order[index]:null;const c=editingIndex!==null?cards[editingIndex]:{word:'',kana:'',meaning:'',onyomi:'',kunyomi:''};$('formTitle').textContent=editingIndex!==null?'EDIT VOCABULARY':'ADD VOCABULARY';$('wordInput').value=c.word;$('kanaInput').value=c.kana;$('meaningInput').value=c.meaning;$('onyomiInput').value=c.onyomi;$('kunyomiInput').value=c.kunyomi;$('deleteBtn').hidden=editingIndex===null;$('newCardBtn').hidden=editingIndex===null;$('modal').classList.add('open');$('wordInput').focus()}
+function closeForm(){$('modal').classList.remove('open')}
+$('card').addEventListener('click',e=>{if(!e.target.closest('.edit'))flip()});$('card').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});
+$('flipBtn').onclick=flip;$('prevBtn').onclick=()=>move(-1);$('nextBtn').onclick=()=>move(1);$('editFront').onclick=e=>{e.stopPropagation();openForm(true)};$('editBack').onclick=e=>{e.stopPropagation();openForm(true)};$('mobileEditBtn').onclick=()=>openForm(cards.length>0);$('newCardBtn').onclick=()=>openForm(false);$('cancelBtn').onclick=closeForm;
+$('shuffleBtn').onclick=()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}index=0;render()};
+$('vocabForm').onsubmit=async e=>{e.preventDefault();const item={word:$('wordInput').value.trim(),kana:$('kanaInput').value.trim(),meaning:$('meaningInput').value.trim(),onyomi:$('onyomiInput').value.trim(),kunyomi:$('kunyomiInput').value.trim()};if(!item.word||!item.meaning)return;if(editingIndex===null){cards.push(item);order=cards.map((_,i)=>i);index=cards.length-1}else cards[editingIndex]=item;const saved=await persist();closeForm();render();if(!saved){alert('Unable to save on this device. Please open the hosted app in Safari or Chrome and try again.')}else{console.info('Vocabulary saved using '+storageMode)}};
+$('deleteBtn').onclick=async()=>{if(editingIndex===null)return;cards.splice(editingIndex,1);order=cards.map((_,i)=>i);index=Math.min(index,Math.max(0,cards.length-1));await persist();closeForm();render()};
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeForm()});
+loadCards().then(savedCards=>{cards=savedCards;order=cards.map((_,i)=>i);index=0;render()}).catch(()=>render());
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline support unavailable:',error)))}
+</script>
+</body>
+</html>
