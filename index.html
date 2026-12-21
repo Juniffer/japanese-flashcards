@@ -16,7 +16,11 @@
 html{min-height:100%;background:var(--bg)}
 body{margin:0;min-height:100vh;min-height:100svh;min-height:100dvh;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center;align-items:center;padding:18px}
 .app{width:min(100%,430px);height:min(860px,calc(100dvh - 36px));min-height:min(620px,calc(100dvh - 24px));background:var(--panel);border:1px solid #111;position:relative;padding:16px 18px 24px;display:flex;flex-direction:column}
-.top{display:flex;justify-content:space-between;align-items:center;color:#88898d;font-size:12px;letter-spacing:2px;font-weight:700;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:center;color:#88898d;font-size:12px;letter-spacing:2px;font-weight:700;margin-bottom:8px;gap:10px}
+.top select{max-width:145px;background:#242424;border:1px solid #494949;border-radius:6px;color:var(--green);padding:8px 9px;font-size:10px;font-weight:800;letter-spacing:.7px;outline:none}
+.deck-status{min-height:15px;margin:0 0 10px;color:#68696d;font-size:9px;letter-spacing:.7px;text-align:center}
+.level-tag{position:absolute;top:13px;left:14px;color:#77797e;font-size:9px;font-weight:800;letter-spacing:1.4px}
+
 .brand{color:#aaa;font-size:11px;letter-spacing:2px}
 .progress{height:3px;background:#303030;margin-bottom:16px;border-radius:5px;overflow:hidden}.progress span{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
 .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
@@ -54,26 +58,38 @@ button{font:inherit;border:0;cursor:pointer}
 .modal.open{display:flex}.dialog{width:min(100%,390px);max-height:90svh;overflow:auto;background:#222;border:1px solid #555;border-radius:12px;padding:20px}
 .dialog h2{margin:0 0 16px;font-size:16px;letter-spacing:1px}
 label{display:block;color:#aaa;font-size:11px;letter-spacing:1px;margin:12px 0 5px}
-input,textarea{width:100%;min-height:44px;background:#151515;border:1px solid #494949;border-radius:6px;color:#fff;padding:11px;font:16px inherit;outline:none}
-input:focus,textarea:focus{border-color:var(--green)}
+input,textarea,.level-input{width:100%;min-height:44px;background:#151515;border:1px solid #494949;border-radius:6px;color:#fff;padding:11px;font:16px inherit;outline:none}
+input:focus,textarea:focus,.level-input:focus{border-color:var(--green)}
 .form-actions{display:flex;gap:9px;margin-top:18px}.form-actions button{flex:1;padding:12px;border-radius:6px;font-weight:700}.save{background:var(--green);color:#17200e}.cancel{background:#444;color:#ddd}.delete{background:#542e2e;color:#ffdede;margin-top:9px;width:100%;padding:10px;border-radius:6px}
 @media(max-height:700px){.app{min-height:0}.controls{margin-bottom:24px}.hint{margin-top:-12px}.face{min-height:135px}.card{min-height:135px}}
 </style>
 </head>
 <body>
 <main class="app" aria-label="Japanese flashcards">
-  <div class="top"><span>JAPANESE FLASHCARDS</span></div>
+  <div class="top">
+    <span>JAPANESE FLASHCARDS</span>
+    <select id="levelFilter" aria-label="Filter vocabulary by JLPT level">
+      <option value="ALL">ALL LEVELS</option>
+      <option value="N5">JLPT N5</option>
+      <option value="N4">JLPT N4</option>
+      <option value="N3">JLPT N3</option>
+      <option value="CUSTOM">MY CARDS</option>
+    </select>
+  </div>
+  <div class="deck-status" id="deckStatus">LOADING VOCABULARY DECK...</div>
   <div class="progress"><span id="progressBar"></span></div>
   <section class="stage">
     <div class="card-wrap">
       <div class="card" id="card" tabindex="0" role="button" aria-label="Flip flashcard">
         <div class="face front">
+          <div class="level-tag" id="frontLevel">N5</div>
           <div class="main-jp" id="frontWord">漢字</div>
           <button class="edit" id="editFront" aria-label="Edit card">
             <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
           </button>
         </div>
         <div class="face back">
+          <div class="level-tag" id="backLevel">N5</div>
           <div class="kana" id="backReading">かんじ</div>
           <div class="meaning" id="backMeaning">Chinese character</div>
           <div class="readings" id="backReadings"></div>
@@ -96,10 +112,18 @@ input:focus,textarea:focus{border-color:var(--green)}
     <button class="shuffle" id="shuffleBtn">SHUFFLE</button>
   </div>
   <div class="hint">TAP THE CARD TO FLIP</div>
+  <div class="hint" style="margin-top:8px;font-size:9px;opacity:.55">Vocabulary data: OpenJLPT · CC BY-SA 4.0</div>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
   <form class="dialog" id="vocabForm">
     <h2 id="formTitle">ADD VOCABULARY</h2>
+    <label for="levelInput">JLPT LEVEL</label>
+    <select id="levelInput" class="level-input">
+      <option value="CUSTOM">CUSTOM</option>
+      <option value="N5">N5</option>
+      <option value="N4">N4</option>
+      <option value="N3">N3</option>
+    </select>
     <label for="wordInput">JAPANESE / KANJI *</label><input id="wordInput" required maxlength="30" placeholder="例：漢字">
     <label for="kanaInput">HIRAGANA / KATAKANA</label><input id="kanaInput" maxlength="40" placeholder="例：かんじ">
     <label for="meaningInput">ENGLISH MEANING *</label><input id="meaningInput" required maxlength="100" placeholder="Chinese character">
@@ -111,46 +135,238 @@ input:focus,textarea:focus{border-color:var(--green)}
 </div>
 <script>
 const starterCards = [
-  {word:"漢字",kana:"かんじ",meaning:"Chinese character",onyomi:"カン・ジ",kunyomi:"—"},
-  {word:"学校",kana:"がっこう",meaning:"School",onyomi:"ガッコウ",kunyomi:"—"},
-  {word:"水",kana:"みず",meaning:"Water",onyomi:"スイ",kunyomi:"みず"}
+  {word:"漢字",kana:"かんじ",meaning:"Chinese character",onyomi:"カン・ジ",kunyomi:"—",level:"N5"},
+  {word:"学校",kana:"がっこう",meaning:"School",onyomi:"ガッコウ",kunyomi:"—",level:"N5"},
+  {word:"水",kana:"みず",meaning:"Water",onyomi:"スイ",kunyomi:"みず",level:"N5"}
 ];
-let cards = starterCards.slice();
+const BUILTIN_DECK_VERSION = 'openjlpt-kanji-2026-12-n3-v1';
+const VOCAB_URLS = {
+  N5: 'https://cdn.jsdelivr.net/gh/evanclan/OpenJLPT@main/data/json/vocab/n5.json',
+  N4: 'https://cdn.jsdelivr.net/gh/evanclan/OpenJLPT@main/data/json/vocab/n4.json',
+  N3: 'https://cdn.jsdelivr.net/gh/evanclan/OpenJLPT@main/data/json/vocab/n3.json'
+};
+let cards = [];
 let index = 0;
-let order = cards.map((_,i)=>i);
+let order = [];
 let editingIndex = null;
+let currentFilter = 'ALL';
 const $ = id => document.getElementById(id);
 let storageMode = 'IndexedDB';
-function openDatabase(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return}const request=indexedDB.open('JapaneseFlashcardsDB',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('data'))request.result.createObjectStore('data')};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
-async function loadCards(){
-  try{const db=await openDatabase();const value=await new Promise((resolve,reject)=>{const req=db.transaction('data','readonly').objectStore('data').get('cards');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(Array.isArray(value))return value;
-    try{const legacy=localStorage.getItem('jpFlashcardsV1');if(legacy){const parsed=JSON.parse(legacy);if(Array.isArray(parsed)){await saveToIndexedDB(parsed);return parsed}}}catch{}return starterCards.slice()
-  }catch(error){storageMode='Local browser storage';try{const saved=localStorage.getItem('jpFlashcardsV1');return saved?JSON.parse(saved):starterCards.slice()}catch{return starterCards.slice()}}
+
+function openDatabase(){
+  return new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return}
+    const request=indexedDB.open('JapaneseFlashcardsDB',1);
+    request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('data'))request.result.createObjectStore('data')};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
 }
-async function saveToIndexedDB(value){const db=await openDatabase();await new Promise((resolve,reject)=>{const tx=db.transaction('data','readwrite');tx.objectStore('data').put(value,'cards');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close()}
-async function persist(){try{await saveToIndexedDB(cards);storageMode='IndexedDB';return true}catch(error){console.error('IndexedDB save failed:',error);try{localStorage.setItem('jpFlashcardsV1',JSON.stringify(cards));storageMode='Local browser storage';return true}catch(fallbackError){console.error('Local save failed:',fallbackError);return false}}}
+function readDBValue(key){
+  return openDatabase().then(db=>new Promise((resolve,reject)=>{
+    const req=db.transaction('data','readonly').objectStore('data').get(key);
+    req.onsuccess=()=>{resolve(req.result);db.close()};
+    req.onerror=()=>{reject(req.error);db.close()};
+  }));
+}
+function writeDBValue(key,value){
+  return openDatabase().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('data','readwrite');
+    tx.objectStore('data').put(value,key);
+    tx.oncomplete=()=>{db.close();resolve()};
+    tx.onerror=()=>{db.close();reject(tx.error)};
+    tx.onabort=()=>{db.close();reject(tx.error)};
+  }));
+}
+function normaliseCards(list){
+  return list.map(card=>({
+    word:String(card.word||''),
+    kana:String(card.kana||''),
+    meaning:String(card.meaning||''),
+    onyomi:String(card.onyomi||''),
+    kunyomi:String(card.kunyomi||''),
+    level:['N5','N4','N3'].includes(card.level)?card.level:'CUSTOM',
+    source:card.source||'custom'
+  }));
+}
+async function loadCards(){
+  try{
+    const saved=await readDBValue('cards');
+    if(Array.isArray(saved))return normaliseCards(saved);
+  }catch(error){console.warn('IndexedDB read failed:',error)}
+  try{
+    const legacy=localStorage.getItem('jpFlashcardsV1');
+    if(legacy){const parsed=JSON.parse(legacy);if(Array.isArray(parsed))return normaliseCards(parsed)}
+  }catch(error){console.warn('Local storage read failed:',error)}
+  return normaliseCards(starterCards);
+}
+async function persist(){
+  try{await writeDBValue('cards',cards);storageMode='IndexedDB';return true}
+  catch(error){console.error('IndexedDB save failed:',error);try{localStorage.setItem('jpFlashcardsV1',JSON.stringify(cards));storageMode='Local browser storage';return true}catch(fallbackError){console.error('Local save failed:',fallbackError);return false}}
+}
+async function loadDeckVersion(){
+  try{const version=await readDBValue('builtinDeckVersion');if(version)return version}catch{}
+  try{return localStorage.getItem('jpFlashcardsDeckVersion')||''}catch{return ''}
+}
+async function saveDeckVersion(){
+  try{await writeDBValue('builtinDeckVersion',BUILTIN_DECK_VERSION)}
+  catch{try{localStorage.setItem('jpFlashcardsDeckVersion',BUILTIN_DECK_VERSION)}catch{}}
+}
+function hasKanji(text){return /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/.test(String(text||''))}
+async function fetchVocabulary(url){
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error('Vocabulary download failed: '+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data))throw new Error('Vocabulary data format was invalid');
+  return data;
+}
+function convertVocabulary(entries,level){
+  const converted=[];
+  const seen=new Set();
+  for(const entry of entries){
+    const alternatives=Array.isArray(entry.other_forms)?entry.other_forms:[];
+    const word=hasKanji(entry.word)?entry.word:alternatives.find(hasKanji);
+    if(!word)continue;
+    const key=word.trim();
+    if(seen.has(key))continue;
+    seen.add(key);
+    const meanings=Array.isArray(entry.meanings)?entry.meanings:[];
+    converted.push({
+      word:key,
+      kana:entry.reading||'',
+      meaning:meanings[0]||'Meaning not provided',
+      onyomi:'',
+      kunyomi:'',
+      level,
+      source:'OpenJLPT'
+    });
+  }
+  return converted;
+}
+async function loadBuiltInDeck(){
+  const savedVersion=await loadDeckVersion();
+  if(savedVersion===BUILTIN_DECK_VERSION)return;
+  $('deckStatus').textContent='DOWNLOADING JLPT N5–N3 VOCABULARY...';
+  try{
+    const [n5Data,n4Data,n3Data]=await Promise.all([fetchVocabulary(VOCAB_URLS.N5),fetchVocabulary(VOCAB_URLS.N4),fetchVocabulary(VOCAB_URLS.N3)]);
+    const builtIn=[...convertVocabulary(n5Data,'N5'),...convertVocabulary(n4Data,'N4'),...convertVocabulary(n3Data,'N3')];
+    const existingWords=new Map(cards.map((card,i)=>[card.word,i]));
+    let added=0;
+    for(const item of builtIn){
+      if(existingWords.has(item.word)){
+        const existing=cards[existingWords.get(item.word)];
+        if(existing.level==='CUSTOM'&&existing.source!=='custom')existing.level=item.level;
+        else if(existing.source==='OpenJLPT'&&['N5','N4','N3'].includes(item.level))existing.level=item.level;
+        else if(existing.level==='CUSTOM'&&['漢字','学校','水'].includes(existing.word))existing.level=item.level;
+        continue;
+      }
+      existingWords.set(item.word,cards.length);
+      cards.push(item);
+      added++;
+    }
+    const saved=await persist();
+    if(saved)await saveDeckVersion();
+    rebuildOrder(true);
+    updateDeckStatus();
+    if(!saved)$('deckStatus').textContent='VOCABULARY LOADED FOR THIS SESSION; DEVICE STORAGE IS UNAVAILABLE';
+    console.info(`Loaded ${added} new N5–N3 vocabulary cards.`);
+  }catch(error){
+    console.error('Could not load JLPT vocabulary:',error);
+    $('deckStatus').textContent='N5–N3 DECK DOWNLOAD FAILED. CONNECT TO THE INTERNET AND RELOAD.';
+  }
+}
 function current(){return cards[order[index]]}
+function updateDeckStatus(){
+  const n5=cards.filter(card=>card.level==='N5').length;
+  const n4=cards.filter(card=>card.level==='N4').length;
+  const n3=cards.filter(card=>card.level==='N3').length;
+  const custom=cards.filter(card=>card.level==='CUSTOM').length;
+  $('deckStatus').textContent=`N5 ${n5} WORDS  ·  N4 ${n4} WORDS  ·  N3 ${n3} WORDS  ·  MY CARDS ${custom}`;
+}
+function rebuildOrder(preserveCurrent=false){
+  const currentWord=preserveCurrent&&current()?current().word:null;
+  order=cards.map((card,i)=>({card,i})).filter(({card})=>currentFilter==='ALL'||card.level===currentFilter).map(({i})=>i);
+  const preservedIndex=currentWord?order.findIndex(i=>cards[i].word===currentWord):-1;
+  index=preservedIndex>=0?preservedIndex:0;
+  if(index>=order.length)index=Math.max(0,order.length-1);
+  render();
+}
 function render(){
-  $('mobileEditLabel').textContent=cards.length?'EDIT CARD':'ADD CARD';
-  if(!cards.length){$('frontWord').textContent='カードなし';$('backReading').textContent='';$('backMeaning').textContent='Add your first vocabulary card';$('backReadings').innerHTML='';$('counter').textContent='0 / 0';$('progressBar').style.width='0%';$('prevBtn').disabled=true;$('nextBtn').disabled=true;return}
-  const c=current();$('frontWord').textContent=c.word;$('backReading').textContent=c.kana||c.word;$('backMeaning').textContent=c.meaning;
-  const rows=[];if(c.onyomi)rows.push(`<div><strong>ONYOMI</strong>${escapeHTML(c.onyomi)}</div>`);if(c.kunyomi)rows.push(`<div><strong>KUNYOMI</strong>${escapeHTML(c.kunyomi)}</div>`);$('backReadings').innerHTML=rows.join('');
-  $('counter').textContent=`${index+1} / ${cards.length}`;$('progressBar').style.width=`${((index+1)/cards.length)*100}%`;$('prevBtn').disabled=cards.length<2;$('nextBtn').disabled=cards.length<2;
+  $('mobileEditLabel').textContent=order.length?'EDIT CARD':'ADD CARD';
+  if(!order.length){
+    $('frontWord').textContent='カードなし';$('frontLevel').textContent='';$('backLevel').textContent='';
+    $('backReading').textContent='';$('backMeaning').textContent=currentFilter==='ALL'?'No vocabulary cards':'No cards in this filter';
+    $('backReadings').innerHTML='';$('counter').textContent='0 / 0';$('progressBar').style.width='0%';
+    $('prevBtn').disabled=true;$('nextBtn').disabled=true;$('card').classList.remove('flipped');$('flipBtn').textContent='FLIP BACK';
+    return;
+  }
+  const c=current();
+  $('frontWord').textContent=c.word;$('frontLevel').textContent=c.level==='CUSTOM'?'MY CARD':`JLPT ${c.level}`;
+  $('backLevel').textContent=c.level==='CUSTOM'?'MY CARD':`JLPT ${c.level}`;
+  $('backReading').textContent=c.kana||c.word;$('backMeaning').textContent=c.meaning;
+  const rows=[];
+  if(c.onyomi&&c.onyomi!=='—')rows.push(`<div><strong>ONYOMI</strong>${escapeHTML(c.onyomi)}</div>`);
+  if(c.kunyomi&&c.kunyomi!=='—')rows.push(`<div><strong>KUNYOMI</strong>${escapeHTML(c.kunyomi)}</div>`);
+  $('backReadings').innerHTML=rows.join('');
+  $('counter').textContent=`${index+1} / ${order.length}`;
+  $('progressBar').style.width=`${((index+1)/order.length)*100}%`;
+  $('prevBtn').disabled=order.length<2;$('nextBtn').disabled=order.length<2;
   $('card').classList.remove('flipped');$('flipBtn').textContent='FLIP BACK';
 }
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
-function flip(){if(!cards.length)return;$('card').classList.toggle('flipped');$('flipBtn').textContent=$('card').classList.contains('flipped')?'FLIP FRONT':'FLIP BACK'}
-function move(step){if(!cards.length)return;index=(index+step+cards.length)%cards.length;render()}
-function openForm(edit=false){editingIndex=edit&&cards.length?order[index]:null;const c=editingIndex!==null?cards[editingIndex]:{word:'',kana:'',meaning:'',onyomi:'',kunyomi:''};$('formTitle').textContent=editingIndex!==null?'EDIT VOCABULARY':'ADD VOCABULARY';$('wordInput').value=c.word;$('kanaInput').value=c.kana;$('meaningInput').value=c.meaning;$('onyomiInput').value=c.onyomi;$('kunyomiInput').value=c.kunyomi;$('deleteBtn').hidden=editingIndex===null;$('newCardBtn').hidden=editingIndex===null;$('modal').classList.add('open');$('wordInput').focus()}
+function flip(){if(!order.length)return;$('card').classList.toggle('flipped');$('flipBtn').textContent=$('card').classList.contains('flipped')?'FLIP FRONT':'FLIP BACK'}
+function move(step){if(!order.length)return;index=(index+step+order.length)%order.length;render()}
+function openForm(edit=false){
+  editingIndex=edit&&order.length?order[index]:null;
+  const defaultLevel=['N5','N4','N3'].includes(currentFilter)?currentFilter:'CUSTOM';
+  const c=editingIndex!==null?cards[editingIndex]:{word:'',kana:'',meaning:'',onyomi:'',kunyomi:'',level:defaultLevel};
+  $('formTitle').textContent=editingIndex!==null?'EDIT VOCABULARY':'ADD VOCABULARY';
+  $('levelInput').value=c.level||'CUSTOM';
+  $('wordInput').value=c.word;$('kanaInput').value=c.kana;$('meaningInput').value=c.meaning;$('onyomiInput').value=c.onyomi;$('kunyomiInput').value=c.kunyomi;
+  $('deleteBtn').hidden=editingIndex===null;$('newCardBtn').hidden=editingIndex===null;$('modal').classList.add('open');
+}
 function closeForm(){$('modal').classList.remove('open')}
-$('card').addEventListener('click',e=>{if(!e.target.closest('.edit'))flip()});$('card').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});
-$('flipBtn').onclick=flip;$('prevBtn').onclick=()=>move(-1);$('nextBtn').onclick=()=>move(1);$('editFront').onclick=e=>{e.stopPropagation();openForm(true)};$('editBack').onclick=e=>{e.stopPropagation();openForm(true)};$('mobileEditBtn').onclick=()=>openForm(cards.length>0);$('newCardBtn').onclick=()=>openForm(false);$('cancelBtn').onclick=closeForm;
+$('levelFilter').onchange=()=>{currentFilter=$('levelFilter').value;rebuildOrder()};
+$('card').addEventListener('click',e=>{if(!e.target.closest('.edit'))flip()});
+$('card').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});
+$('flipBtn').onclick=flip;$('prevBtn').onclick=()=>move(-1);$('nextBtn').onclick=()=>move(1);
+$('editFront').onclick=e=>{e.stopPropagation();openForm(true)};$('editBack').onclick=e=>{e.stopPropagation();openForm(true)};
+$('mobileEditBtn').onclick=()=>openForm(order.length>0);$('newCardBtn').onclick=()=>openForm(false);$('cancelBtn').onclick=closeForm;
 $('shuffleBtn').onclick=()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}index=0;render()};
-$('vocabForm').onsubmit=async e=>{e.preventDefault();const item={word:$('wordInput').value.trim(),kana:$('kanaInput').value.trim(),meaning:$('meaningInput').value.trim(),onyomi:$('onyomiInput').value.trim(),kunyomi:$('kunyomiInput').value.trim()};if(!item.word||!item.meaning)return;if(editingIndex===null){cards.push(item);order=cards.map((_,i)=>i);index=cards.length-1}else cards[editingIndex]=item;const saved=await persist();closeForm();render();if(!saved){alert('Unable to save on this device. Please open the hosted app in Safari or Chrome and try again.')}else{console.info('Vocabulary saved using '+storageMode)}};
-$('deleteBtn').onclick=async()=>{if(editingIndex===null)return;cards.splice(editingIndex,1);order=cards.map((_,i)=>i);index=Math.min(index,Math.max(0,cards.length-1));await persist();closeForm();render()};
+$('vocabForm').onsubmit=async e=>{
+  e.preventDefault();
+  const item={word:$('wordInput').value.trim(),kana:$('kanaInput').value.trim(),meaning:$('meaningInput').value.trim(),onyomi:$('onyomiInput').value.trim(),kunyomi:$('kunyomiInput').value.trim(),level:$('levelInput').value,source:'custom'};
+  if(!item.word||!item.meaning)return;
+  const isNew=editingIndex===null;
+  const newCardIndex=isNew?cards.length:editingIndex;
+  if(isNew)cards.push(item);else cards[editingIndex]=item;
+  if(item.level==='CUSTOM')currentFilter=currentFilter==='CUSTOM'?'CUSTOM':'ALL';else currentFilter=item.level;
+  $('levelFilter').value=currentFilter;
+  const saved=await persist();
+  closeForm();rebuildOrder(!isNew);
+  if(isNew){const newOrderIndex=order.indexOf(newCardIndex);if(newOrderIndex>=0)index=newOrderIndex;render()}
+  updateDeckStatus();
+  if(!saved)alert('Unable to save on this device. Please open the hosted app in Safari or Chrome and try again.');
+};
+$('deleteBtn').onclick=async()=>{
+  if(editingIndex===null)return;
+  cards.splice(editingIndex,1);await persist();closeForm();rebuildOrder();updateDeckStatus();
+};
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeForm()});
-loadCards().then(savedCards=>{cards=savedCards;order=cards.map((_,i)=>i);index=0;render()}).catch(()=>render());
-if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline support unavailable:',error)))}
+
+window.addEventListener('online',()=>{loadBuiltInDeck()});
+
+(async()=>{
+  cards=await loadCards();
+  order=cards.map((_,i)=>i);
+  render();
+  updateDeckStatus();
+  await loadBuiltInDeck();
+})();
+
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline support unavailable:',error)));
+}
 </script>
 </body>
 </html>
